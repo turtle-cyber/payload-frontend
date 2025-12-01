@@ -1,23 +1,11 @@
-// Radar.tsx
+// Radar.tsx (subtle red scanner, transparent background)
 import React, { useRef, useEffect } from "react";
 import { icon } from "../helpers/assetExport";
 
-/**
- * Canvas-based semicircle radar inspired by I2Djs radar example.
- * - Beam is a single thin gradient line with a fading trail (no wedge fill)
- * - Beam sweeps from -90deg to +90deg (top semicircle). Change FULL_CIRCLE = true for full sweep.
- * - Dots flash when beam passes their angle.
- * - Arcs and center logo are drawn after beam so logo is on top.
- *
- * Key tuning constants below.
- */
-
-const FULL_CIRCLE = false; // false => semicircle ( -90 -> 90 ). true => full circle sweep
-const SWEEP_SEC = 3.6; // seconds per full sweep (semicircle pass)
-const BEAM_COLOR = "#ff3b3b"; // beam primary color (change to any hex)
-const RING_COLOR = "rgba(255,255,255,0.06)"; // rings color
-const BACKGROUND = "#060606"; // canvas background (you can keep transparent if you prefer)
-const DOT_COLOR = "rgba(255,255,255,0.95)";
+const FULL_CIRCLE = true; // semicircle
+const SWEEP_SEC = 10.6;
+const RING_COLOR = "rgba(255,255,255,0.06)";
+const DOT_COLOR = "rgba(255,255,255,0.9)";
 
 type DotDef = {
   angleDeg: number;
@@ -29,228 +17,234 @@ type DotDef = {
 const Radar: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const img = new Image();
+    imgRef.current = img;
+    img.src = icon as string;
+    img.crossOrigin = "anonymous";
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     if (!canvas) return;
-
     const ctx = canvas.getContext("2d")!;
     let dpr = window.devicePixelRatio || 1;
 
-    // sizing based on container width (responsive)
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       dpr = window.devicePixelRatio || 1;
       canvas.width = Math.round(rect.width * dpr);
-      // height is half of width to form semicircle look
       canvas.height = Math.round(rect.width * 0.5 * dpr);
       canvas.style.width = `${rect.width}px`;
       canvas.style.height = `${rect.width * 0.5}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // clear background on resize
-      ctx.fillStyle = BACKGROUND;
-      ctx.fillRect(0, 0, rect.width, rect.width * 0.5);
+      ctx.clearRect(0, 0, rect.width, rect.width * 0.5);
     };
 
-    // Initial resize
     resize();
-    // keep responsive
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    // geometry (in CSS pixels)
     const width = () => canvas.getBoundingClientRect().width;
     const height = () => canvas.getBoundingClientRect().height;
     const cx = () => width() / 2;
-    const cy = () => height(); // center placed at bottom of canvas (so top half is visible)
-    const outerR = () => Math.min(width(), height() * 2) * 0.45; // slightly inset
+    const cy = () => height();
+    const outerR = () => Math.min(width(), height() * 2) * 0.46;
 
-    // prepare dots (angles in degrees measured from up: 0 = up, positive to the right)
-    // Place sample dots on different rings and angles
     const dots: DotDef[] = [
-      { angleDeg: -60, radiusFrac: 0.78, size: 8, lastFlashAt: 0 },
-      { angleDeg: -15, radiusFrac: 0.95, size: 7, lastFlashAt: 0 },
-      { angleDeg: 35, radiusFrac: 0.6, size: 6, lastFlashAt: 0 },
+      { angleDeg: -60, radiusFrac: 0.78, size: 7, lastFlashAt: 0 },
+      { angleDeg: -12, radiusFrac: 0.94, size: 6, lastFlashAt: 0 },
+      { angleDeg: 40, radiusFrac: 0.56, size: 5, lastFlashAt: 0 },
     ];
 
-    // beam params
     const startAngle = FULL_CIRCLE ? -180 : -90;
     const endAngle = FULL_CIRCLE ? 180 : 90;
-    const sweepRange = endAngle - startAngle; // degrees
-    const sweepDuration = SWEEP_SEC; // seconds for full sweep from start -> end
+    const sweepRange = endAngle - startAngle;
+    const sweepDuration = SWEEP_SEC;
     let startTime = performance.now();
 
-    // helpers
     const degToRad = (d: number) => (d * Math.PI) / 180;
 
-    // draw static rings (we'll redraw every frame so they stay above beam)
     function drawRings() {
       ctx.save();
       ctx.lineWidth = 2;
       ctx.strokeStyle = RING_COLOR;
-      ctx.beginPath();
-      // four rings
-      [0.95, 0.73, 0.5, 0.28].forEach((f) => {
+      [0.94, 0.74, 0.52, 0.31].forEach((f) => {
         const r = outerR() * f;
         ctx.beginPath();
-        ctx.arc(cx(), cy(), r, Math.PI, 0, false); // top semicircle (pi to 0)
+        ctx.arc(cx(), cy(), r, Math.PI, 0, false);
         ctx.stroke();
       });
       ctx.restore();
     }
 
-    // main animation
     function frame(now: number) {
       const rectW = width();
       const rectH = height();
       const cxv = cx();
       const cyv = cy();
-      const r = outerR();
+      const r = outerR() * 0.94;
 
-      const elapsed = (now - startTime) / 1000; // seconds
-      // compute linear position in sweep [0,1], loops back
+      const elapsed = (now - startTime) / 1000;
       const tLoop = (elapsed / sweepDuration) % 1;
-      // map to angle
       const beamAngleDeg = startAngle + tLoop * sweepRange;
       const beamAngleRad = degToRad(beamAngleDeg);
 
-      // fade previous frame slightly (draw translucent rect) -> produces trailing effect
-      // using globalCompositeOperation = 'source-over' and fill rgba with low alpha
+      // gentle fade (destination-out) to preserve transparency but slowly remove old trail
       ctx.save();
-      ctx.globalCompositeOperation = "source-over";
-      // faded fill to slowly erase: tune alpha (0.12) for faster fade, 0.04 for longer trails
-      ctx.fillStyle = "rgba(6,6,6,0.14)";
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0,0,0,0.04)"; // slightly smaller alpha => longer subtler trails
       ctx.fillRect(0, 0, rectW, rectH);
       ctx.restore();
 
-      // optionally draw the background darker under everything
-      // ctx.fillStyle = BACKGROUND;
-      // ctx.fillRect(0, 0, rectW, rectH);
-
-      // draw beam (thin gradient line) -> behind rings and logo
+      // draw beam (subtle)
       ctx.save();
       ctx.translate(cxv, cyv);
 
-      // compute tip coordinates (beam points upward in local coords)
       const tipX = Math.sin(beamAngleRad) * r;
       const tipY = -Math.cos(beamAngleRad) * r;
 
-      // create gradient along beam from center -> tip
       const grad = ctx.createLinearGradient(0, 0, tipX, tipY);
-      // soft near center -> stronger near tip
-      grad.addColorStop(0, "rgba(255,80,80,0.06)");
-      grad.addColorStop(0.6, "rgba(255,30,30,0.5)");
-      grad.addColorStop(1, `rgba(255,40,40,0.98)`);
 
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = Math.max(2, (r / 420) * 6); // scale beam width roughly
-      ctx.lineCap = "round";
+      // subtle start
+      grad.addColorStop(0.0, "rgba(255,60,60,0.00)");
+      grad.addColorStop(0.1, "rgba(255,60,60,0.02)");
+      grad.addColorStop(0.25, "rgba(255,50,50,0.04)");
 
-      // rotate context so beam is drawn at 0deg and we rotate canvas
-      ctx.rotate(beamAngleRad);
+      // mid build
+      grad.addColorStop(0.45, "rgba(255,40,40,0.08)");
+      grad.addColorStop(0.6, "rgba(255,30,30,0.14)");
 
-      // draw beam from center upward
+      // strong zone (peak)
+      grad.addColorStop(0.75, "rgba(255,30,30,0.22)");
+      grad.addColorStop(0.85, "rgba(255,30,30,0.28)");
+
+      // tip softened
+      grad.addColorStop(1.0, "rgba(255,40,40,0.10)");
+
+      // beam widths: much narrower than before
+      const beamW = Math.max(4, (r / 420) * 10); // slimmer scanner
+      // soft glow stroke (reduced multiplier)
       ctx.beginPath();
+      ctx.lineWidth = beamW * 1.25; // softer but less overpowering
+      ctx.strokeStyle = grad;
+      ctx.lineCap = "round";
+      ctx.globalCompositeOperation = "source-over";
+      ctx.rotate(beamAngleRad);
       ctx.moveTo(0, 0);
       ctx.lineTo(0, -r);
       ctx.stroke();
 
-      // draw small bright tip (circle) at end
+      // core line (even subtler)
       ctx.beginPath();
-      ctx.fillStyle = "rgba(255,200,200,0.98)";
-      const tipRadius = Math.max(4, (r / 420) * 10);
+      ctx.lineWidth = Math.max(1.5, beamW * 0.35);
+      ctx.strokeStyle = "rgba(255,40,40,0.25)"; // lower opacity core
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.stroke();
+
+      // tip: much smaller and less bright
+      ctx.beginPath();
+      const tipRadius = Math.max(4, (r / 420) * 8);
+      ctx.fillStyle = "rgba(255,80,80,0.65)"; // softer tip color
+      ctx.shadowColor = "rgba(255,40,40,0.55)";
+      ctx.shadowBlur = 12; // reduced blur
       ctx.arc(0, -r, tipRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // small bright core inside tip but subdued
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath();
+      ctx.arc(0, -r, Math.max(1.6, tipRadius * 0.28), 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
 
-      // draw rings on top of beam (so arcs remain visible)
+      // rings on top
       drawRings();
 
-      // draw dots; detect if beam is near dot angle -> flash
+      // dots flash when beam passes them (subtle pulse)
       dots.forEach((dot) => {
-        // transform dot polar to canvas coords
         const dotRad = degToRad(dot.angleDeg);
         const dr = dot.radiusFrac * r;
         const dx = cxv + Math.sin(dotRad) * dr;
         const dy = cyv - Math.cos(dotRad) * dr;
 
-        // determine angular distance between beam and dot
         let angDiff = Math.abs(
           ((beamAngleDeg - dot.angleDeg + 540) % 360) - 180
-        ); // normalized difference
-        // if small enough (within threshold), trigger flash
-        const THRESH = FULL_CIRCLE ? 4 : 3.5; // degrees threshold
-        const nowSec = now;
-        if (angDiff <= THRESH && nowSec - dot.lastFlashAt > 200) {
-          dot.lastFlashAt = nowSec;
+        );
+        const THRESH = FULL_CIRCLE ? 3.5 : 3.5;
+        const nowMs = now;
+        if (angDiff <= THRESH && nowMs - dot.lastFlashAt > 180) {
+          dot.lastFlashAt = nowMs;
         }
 
-        // flash logic: if lastFlashAt recent, draw bright
-        const flashAge = (nowSec - dot.lastFlashAt) / 1000; // seconds
-        let alpha = 0.08;
+        const flashAge = (nowMs - dot.lastFlashAt) / 1000;
+        let alpha = 0.06;
         if (flashAge < 0.5) {
-          // quick bright pulse then fade
-          alpha = 0.2 + (0.5 - flashAge) * 1.6; // ranges ~0.2 -> 1.0
+          alpha = 0.18 + (0.5 - flashAge) * 0.8; // more subtle than before
         }
 
-        // base dot
         ctx.save();
         ctx.beginPath();
-        ctx.fillStyle = DOT_COLOR;
         ctx.globalAlpha = Math.min(1, alpha);
-        // outer glow
-        ctx.shadowColor = `rgba(255,90,90,${0.6 * alpha})`;
-        ctx.shadowBlur = 12 * alpha;
+        ctx.fillStyle = DOT_COLOR;
+        ctx.shadowColor = `rgba(255,40,40,${0.45 * Math.min(1, alpha)})`;
+        ctx.shadowBlur = 8 * Math.min(1, alpha);
         ctx.arc(dx, dy, dot.size, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       });
 
-      // draw center logo on top of everything
-      // we draw a glow and then the image/icon
+      // center logo & gentle glow ON TOP
       ctx.save();
       const centerX = cxv;
-      const centerY = cyv + 36; // slight offset so it sits on baseline
-      // glow
+      const centerY = cyv + 36;
       ctx.beginPath();
-      ctx.fillStyle = "rgba(255,30,30,0.12)";
-      ctx.shadowColor = "rgba(255,30,30,0.55)";
-      ctx.shadowBlur = 36;
-      ctx.arc(centerX, centerY, Math.max(26, (r / 420) * 44), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,40,40,0.08)"; // subtle red glow
+      ctx.shadowColor = "rgba(255,40,40,0.36)";
+      ctx.shadowBlur = 24;
+      ctx.arc(centerX, centerY, Math.max(28, (r / 420) * 40), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // draw a simple circle for the logo (you may draw the actual image with drawImage)
+      // icon background circle + image
       ctx.save();
       ctx.beginPath();
-      ctx.fillStyle = "#111"; // logo background
+      ctx.fillStyle = "rgba(18,18,18,0.95)";
       ctx.arc(centerX, centerY, Math.max(14, (r / 420) * 18), 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.strokeStyle = "rgba(255,255,255,0.04)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.restore();
 
-      // You can draw your icon image centered here using drawImage if you want:
-      // const img = new Image();
-      // img.src = icon; // ensure CORS if remote
-      // img.onload = () => ctx.drawImage(img, centerX - 12, centerY - 12, 24, 24);
+      const imgEl = imgRef.current;
+      if (imgEl && imgEl.complete) {
+        const size = Math.max(18, (r / 420) * 24);
+        ctx.drawImage(
+          imgEl,
+          centerX - size / 2,
+          centerY - size / 2,
+          size,
+          size
+        );
+      }
+      ctx.restore();
 
       rafRef.current = requestAnimationFrame(frame);
     }
 
-    // start loop
     rafRef.current = requestAnimationFrame(frame);
 
     return () => {
-      // cleanup
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       ro.disconnect();
     };
   }, []);
 
-  // render responsive canvas
   return (
     <div style={{ width: "100%", display: "flex", justifyContent: "center" }}>
       <canvas
@@ -260,6 +254,8 @@ const Radar: React.FC = () => {
           height: "min(47vw, 450px)",
           display: "block",
           borderRadius: 6,
+          pointerEvents: "none",
+          background: "transparent",
         }}
       />
     </div>
