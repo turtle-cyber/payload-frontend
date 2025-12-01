@@ -1,7 +1,6 @@
-import React from 'react';
-import dashboardBg from '../assets/dashboard-bg.jpg';
+import { dashboardBg } from '../helpers/assetExport';
 
-const CommandCenter = () => {
+const CommandCenter: React.FC = () => {
   // Sample data for the charts
   const metrics = [
     { label: 'Total Repos Uploaded', value: '50' },
@@ -23,14 +22,6 @@ const CommandCenter = () => {
     { type: 'CWE-79', value: 8 }
   ];
 
-  const owaspData = [
-    { category: 'Memory Safety', value: 85 },
-    { category: 'Broken Access Control', value: 70 },
-    { category: 'Insecure Design', value: 60 },
-    { category: 'Identification & Authentication Failure', value: 75 },
-    { category: 'Security Misconfiguration', value: 65 },
-    { category: 'Injection', value: 80 }
-  ];
 
   const heatmapData = [
     [0, 0, 0, 0, 0, 0, 0], // Week 1
@@ -42,8 +33,8 @@ const CommandCenter = () => {
   return (
     <div className="min-h-screen bg-black text-white px-8 py-24 relative">
       {/* Background Image */}
-      <div 
-        className="fixed inset-0 z-0 opacity-30"
+      <div
+        className="fixed inset-0 z-0 opacity-50"
         style={{
           backgroundImage: `url(${dashboardBg})`,
           backgroundSize: 'cover',

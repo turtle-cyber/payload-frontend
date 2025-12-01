@@ -1,8 +1,18 @@
-import React, { useState } from 'react';
-import dashboardBg from '../assets/dashboard-bg.jpg';
+import { useState } from 'react';
+import { dashboardBg } from '../helpers/assetExport';
 
-const ScanPage = () => {
-  const [formData, setFormData] = useState({
+interface FormData {
+  projectPath: string;
+  applicationName: string;
+  maxTokenLength: string;
+  batchSize: string;
+  minConfidence: string;
+  exportProjectPath: string;
+  exportFormat: string;
+}
+
+const ScanPage: React.FC = () => {
+  const [formData, setFormData] = useState<FormData>({
     projectPath: '',
     applicationName: 'My App',
     maxTokenLength: '512',
@@ -12,7 +22,7 @@ const ScanPage = () => {
     exportFormat: 'Excel.xlsx'
   });
 
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -20,7 +30,7 @@ const ScanPage = () => {
     }));
   };
 
-  const handleBrowse = (field) => {
+  const handleBrowse = (field: string) => {
     // File browser functionality would be implemented here
     console.log(`Browse for ${field}`);
   };
@@ -38,8 +48,8 @@ const ScanPage = () => {
   return (
     <div className="min-h-screen bg-black text-white px-8 py-24 relative">
       {/* Background Image */}
-      <div 
-        className="fixed inset-0 z-0 opacity-30"
+      <div
+        className="fixed inset-0 z-0 opacity-50"
         style={{
           backgroundImage: `url(${dashboardBg})`,
           backgroundSize: 'cover',

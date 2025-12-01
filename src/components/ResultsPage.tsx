@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import dashboardBg from '../assets/dashboard-bg.jpg';
+import { dashboardBg } from '../helpers/assetExport';
 
-const ResultsPage = () => {
+const ResultsPage: React.FC = () => {
   const [filterOpen, setFilterOpen] = useState(false);
 
   // Sample findings data
@@ -83,14 +83,14 @@ const ResultsPage = () => {
   return (
     <div className="min-h-screen bg-black text-white relative">
       {/* Background Image */}
-      <div 
+      <div
         className="fixed inset-0 z-0"
         style={{
           backgroundImage: `url(${dashboardBg})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          opacity: 0.3
+          opacity: 0.5
         }}
       />
 

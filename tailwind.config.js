@@ -14,8 +14,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['Fira Code', 'monospace'],
+        sans: ['Noto Sans', 'system-ui', 'sans-serif'],
+        mono: ['Noto Sans Mono', 'monospace'],
       },
     },
   },
