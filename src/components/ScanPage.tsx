@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { dashboardBg } from '../helpers/assetExport';
+import { useState } from "react";
+import { dashboardBg } from "../helpers/assetExport";
 
 interface FormData {
   projectPath: string;
@@ -13,20 +13,22 @@ interface FormData {
 
 const ScanPage: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({
-    projectPath: '',
-    applicationName: 'My App',
-    maxTokenLength: '512',
-    batchSize: '32',
-    minConfidence: '0.3',
-    exportProjectPath: '',
-    exportFormat: 'Excel.xlsx'
+    projectPath: "",
+    applicationName: "My App",
+    maxTokenLength: "512",
+    batchSize: "32",
+    minConfidence: "0.3",
+    exportProjectPath: "",
+    exportFormat: "Excel.xlsx",
   });
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -36,12 +38,12 @@ const ScanPage: React.FC = () => {
   };
 
   const handleScan = () => {
-    console.log('Scanning with data:', formData);
+    console.log("Scanning with data:", formData);
     // Implement scan logic
   };
 
   const handleStop = () => {
-    console.log('Stopping scan');
+    console.log("Stopping scan");
     // Implement stop logic
   };
 
@@ -49,20 +51,29 @@ const ScanPage: React.FC = () => {
     <div className="min-h-screen bg-black text-white px-8 py-24 relative">
       {/* Background Image */}
       <div
-        className="fixed inset-0 z-0 opacity-50"
+        className="fixed inset-0 z-0 opacity-70"
         style={{
           backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
       />
       <div className="relative z-10 max-w-6xl mx-auto space-y-6">
-        
         {/* Repository Section */}
         <div className="glassmorphism-card rounded-xl p-8 border border-red-500/20">
           <div className="flex items-center space-x-3 mb-6">
-            <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            <svg
+              className="w-5 h-5 text-red-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+              />
             </svg>
             <h2 className="text-xl font-semibold text-white">Repository</h2>
           </div>
@@ -70,7 +81,9 @@ const ScanPage: React.FC = () => {
           <div className="space-y-6">
             {/* Project Path */}
             <div>
-              <label className="block text-sm text-gray-400 mb-3">Project Path</label>
+              <label className="block text-sm text-gray-400 mb-3">
+                Project Path
+              </label>
               <div className="flex items-center space-x-3">
                 <input
                   type="text"
@@ -81,11 +94,21 @@ const ScanPage: React.FC = () => {
                   className="flex-1 bg-black/50 border border-gray-700/50 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-red-500/50 transition-colors"
                 />
                 <button
-                  onClick={() => handleBrowse('projectPath')}
+                  onClick={() => handleBrowse("projectPath")}
                   className="px-6 py-3 bg-gray-800/50 border border-gray-700/50 rounded-lg text-gray-300 hover:bg-gray-700/50 hover:text-white transition-all flex items-center space-x-2"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                    />
                   </svg>
                   <span>Browse</span>
                 </button>
@@ -94,7 +117,9 @@ const ScanPage: React.FC = () => {
 
             {/* Application Name */}
             <div>
-              <label className="block text-sm text-cyan-400 mb-3">Enter Application Name:</label>
+              <label className="block text-sm text-cyan-400 mb-3">
+                Enter Application Name:
+              </label>
               <input
                 type="text"
                 name="applicationName"
@@ -109,17 +134,36 @@ const ScanPage: React.FC = () => {
         {/* Scan Configuration Section */}
         <div className="glassmorphism-card rounded-xl p-8 border border-red-500/20">
           <div className="flex items-center space-x-3 mb-6">
-            <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <svg
+              className="w-5 h-5 text-red-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+              />
             </svg>
-            <h2 className="text-xl font-semibold text-white">Scan Configuration</h2>
+            <h2 className="text-xl font-semibold text-white">
+              Scan Configuration
+            </h2>
           </div>
 
           <div className="space-y-6">
             {/* Max Token Length */}
             <div>
-              <label className="block text-sm text-gray-400 mb-3">Max Token Length</label>
+              <label className="block text-sm text-gray-400 mb-3">
+                Max Token Length
+              </label>
               <div className="relative">
                 <select
                   name="maxTokenLength"
@@ -134,8 +178,18 @@ const ScanPage: React.FC = () => {
                   <option value="2048">2048</option>
                 </select>
                 <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </div>
               </div>
@@ -143,7 +197,9 @@ const ScanPage: React.FC = () => {
 
             {/* Batch Size */}
             <div>
-              <label className="block text-sm text-gray-400 mb-3">Batch Size</label>
+              <label className="block text-sm text-gray-400 mb-3">
+                Batch Size
+              </label>
               <div className="relative">
                 <select
                   name="batchSize"
@@ -158,8 +214,18 @@ const ScanPage: React.FC = () => {
                   <option value="128">128</option>
                 </select>
                 <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </div>
               </div>
@@ -167,7 +233,9 @@ const ScanPage: React.FC = () => {
 
             {/* Min Confidence */}
             <div>
-              <label className="block text-sm text-gray-400 mb-3">Min Confidence (0.0 - 1.0)</label>
+              <label className="block text-sm text-gray-400 mb-3">
+                Min Confidence (0.0 - 1.0)
+              </label>
               <div className="relative">
                 <select
                   name="minConfidence"
@@ -187,8 +255,18 @@ const ScanPage: React.FC = () => {
                   <option value="1.0">1.0</option>
                 </select>
                 <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </div>
               </div>
@@ -199,16 +277,30 @@ const ScanPage: React.FC = () => {
         {/* Export Settings Section */}
         <div className="glassmorphism-card rounded-xl p-8 border border-red-500/20">
           <div className="flex items-center space-x-3 mb-6">
-            <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            <svg
+              className="w-5 h-5 text-red-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+              />
             </svg>
-            <h2 className="text-xl font-semibold text-white">Export Settings</h2>
+            <h2 className="text-xl font-semibold text-white">
+              Export Settings
+            </h2>
           </div>
 
           <div className="space-y-6">
             {/* Export Project Path */}
             <div>
-              <label className="block text-sm text-gray-400 mb-3">Project Path</label>
+              <label className="block text-sm text-gray-400 mb-3">
+                Project Path
+              </label>
               <div className="flex items-center space-x-3">
                 <input
                   type="text"
@@ -219,11 +311,21 @@ const ScanPage: React.FC = () => {
                   className="flex-1 bg-black/50 border border-gray-700/50 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-red-500/50 transition-colors"
                 />
                 <button
-                  onClick={() => handleBrowse('exportProjectPath')}
+                  onClick={() => handleBrowse("exportProjectPath")}
                   className="px-6 py-3 bg-gray-800/50 border border-gray-700/50 rounded-lg text-gray-300 hover:bg-gray-700/50 hover:text-white transition-all flex items-center space-x-2"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                    />
                   </svg>
                   <span>Browse</span>
                 </button>
@@ -232,7 +334,9 @@ const ScanPage: React.FC = () => {
 
             {/* Export Format */}
             <div>
-              <label className="block text-sm text-cyan-400 mb-3">Export Format:</label>
+              <label className="block text-sm text-cyan-400 mb-3">
+                Export Format:
+              </label>
               <div className="relative">
                 <select
                   name="exportFormat"
@@ -246,8 +350,18 @@ const ScanPage: React.FC = () => {
                   <option value="PDF.pdf">PDF.pdf</option>
                 </select>
                 <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </div>
               </div>

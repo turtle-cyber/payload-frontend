@@ -21,7 +21,7 @@ const LandingPage: React.FC = () => {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative flex flex-col items-center justify-center py-8">
+      <section className="relative flex flex-col items-center justify-center pt-8">
         {/* Radar Section */}
         <div className="relative z-10 mb-12">
           <Radar />
@@ -45,7 +45,7 @@ const LandingPage: React.FC = () => {
       {/* Features Section */}
       <section className="relative px-4 mt-8 z-10">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {cards.map((card) => (
               <div
                 key={card.id}
