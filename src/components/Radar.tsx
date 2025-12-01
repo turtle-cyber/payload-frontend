@@ -1,15 +1,15 @@
-import { icon, logo } from "../helpers/assetExport";
+import { icon } from "../helpers/assetExport";
 
 const Radar: React.FC = () => {
   return (
-    <div className="relative w-full h-[500px] flex items-center justify-center">
+    <div className="relative w-full h-[400px] flex items-center justify-center">
       {/* Radar circles */}
       <div className="absolute inset-0 flex items-center justify-center">
         {/* Outer circles */}
-        {[400, 300, 200].map((size, index) => (
+        {[750, 600, 450, 300].map((size, index) => (
           <div
             key={index}
-            className="absolute rounded-full border border-red-500/20"
+            className="absolute rounded-full border border-2 border-red-500/20"
             style={{
               width: `${size}px`,
               height: `${size}px`,
