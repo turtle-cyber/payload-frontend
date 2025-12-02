@@ -1,5 +1,3 @@
-import { dashboardBg } from '../helpers/assetExport';
-
 const CommandCenter: React.FC = () => {
   // Sample data for the charts
   const metrics = [
@@ -31,17 +29,8 @@ const CommandCenter: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white px-8 py-24 relative">
-      {/* Background Image */}
-      <div
-        className="fixed inset-0 z-0 opacity-50"
-        style={{
-          backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
-      <div className="relative z-10 max-w-7xl mx-auto">
+    <div className="min-h-screen text-white px-8 py-8">
+      <div className="max-w-7xl mx-auto">
         
         {/* Platform Metrics */}
         <div className="mb-8">

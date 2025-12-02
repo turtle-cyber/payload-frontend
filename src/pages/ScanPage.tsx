@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dashboardBg } from "../helpers/assetExport";
+import { toast } from "../utils/toast";
 
 interface FormData {
   projectPath: string;
@@ -38,27 +38,26 @@ const ScanPage: React.FC = () => {
   };
 
   const handleScan = () => {
+    // Validation example
+    if (!formData.projectPath) {
+      toast.error("Project path is required", "Please select a project directory");
+      return;
+    }
+
     console.log("Scanning with data:", formData);
+    toast.success("Scan started successfully", `Scanning ${formData.applicationName}`);
     // Implement scan logic
   };
 
   const handleStop = () => {
     console.log("Stopping scan");
+    toast.warning("Scan stopped", "The scanning process has been stopped");
     // Implement stop logic
   };
 
   return (
-    <div className="min-h-screen bg-black text-white px-8 py-24 relative">
-      {/* Background Image */}
-      <div
-        className="fixed inset-0 z-0 opacity-70"
-        style={{
-          backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      />
-      <div className="relative z-10 max-w-6xl mx-auto space-y-6">
+    <div className="overflow-auto text-white px-8 py-8">
+      <div className="max-w-6xl mx-auto space-y-6">
         {/* Repository Section */}
         <div className="glassmorphism-card rounded-xl p-8 border border-red-500/20">
           <div className="flex items-center space-x-3 mb-6">

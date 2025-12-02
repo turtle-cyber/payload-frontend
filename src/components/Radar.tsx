@@ -2,18 +2,8 @@
 import React, { useRef, useEffect } from "react";
 import { icon } from "../helpers/assetExport";
 
-/**
- * Final Radar.tsx
- * - Canvas-based semicircle (or full circle if FULL_CIRCLE true)
- * - Subtle gradual beam gradient
- * - Beam length matches outermost ring
- * - Logo drawn last (always visible)
- * - Dots flash when beam passes (smooth eased pulse)
- * - CPU-friendly: capped DPR, precomputed geometry on resize, frame-throttle
- */
-
-const FULL_CIRCLE = false; // false => semicircle (-90..90). true => full circle (-180..180)
-const SWEEP_SEC = 3.6; // seconds per sweep (start->end)
+const FULL_CIRCLE = true; // false => semicircle (-90..90). true => full circle (-180..180)
+const SWEEP_SEC = 5.6; // seconds per sweep (start->end)
 const RING_COUNT = 4;
 const FADE_ALPHA = 0.045; // smaller -> longer trails
 const TARGET_FPS = 120; // throttle drawing to ~45fps for low CPU (set lower if needed)
@@ -42,13 +32,6 @@ const Radar: React.FC = () => {
   });
 
   useEffect(() => {
-    const img = new Image();
-    imgRef.current = img;
-    img.src = icon as string;
-    img.crossOrigin = "anonymous";
-  }, []);
-
-  useEffect(() => {
     const canvas = canvasRef.current!;
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
@@ -58,8 +41,10 @@ const Radar: React.FC = () => {
     // initial dots (angles and ring positions) — tweak these to place dots where you want
     const initialDots: DotDef[] = [
       { angleDeg: -62, radiusFrac: 0.78, baseSize: 7, lastFlashAt: 0 },
-      { angleDeg: -14, radiusFrac: 0.94, baseSize: 6, lastFlashAt: 0 },
+      { angleDeg: -14, radiusFrac: 0.64, baseSize: 6, lastFlashAt: 0 },
       { angleDeg: 38, radiusFrac: 0.56, baseSize: 5, lastFlashAt: 0 },
+      { angleDeg: -40, radiusFrac: 0.36, baseSize: 8, lastFlashAt: 0 },
+      { angleDeg: -40, radiusFrac: 0.96, baseSize: 3, lastFlashAt: 0 },
     ];
 
     // resize handler: recompute geometry in CSS pixels, convert dots -> positions
@@ -126,6 +111,131 @@ const Radar: React.FC = () => {
         ctx.arc(cx, cy, r, Math.PI, 0, false);
         ctx.stroke();
       });
+      ctx.restore();
+    }
+
+    // Draw center icon with circular background
+    function drawCenterIcon() {
+      const { cx, cy, outerMost } = geomRef.current;
+      const r = outerMost;
+
+      // Position at center bottom (radar origin)
+      const centerX = cx;
+      const centerY = cy;
+
+      // Icon container size (scales with radar)
+      const containerRadius = Math.max(28, (r / 420) * 38);
+
+      ctx.save();
+
+      // Outer glow effect
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(255,40,40,0.15)";
+      ctx.shadowColor = "rgba(255,40,40,0.5)";
+      ctx.shadowBlur = 30;
+      ctx.arc(centerX, centerY, containerRadius + 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main circular background (dark with subtle red tint)
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      const gradient = ctx.createRadialGradient(
+        centerX,
+        centerY - containerRadius * 0.3,
+        0,
+        centerX,
+        centerY,
+        containerRadius
+      );
+      gradient.addColorStop(0, "rgba(60,20,20,0.95)");
+      gradient.addColorStop(0.5, "rgba(40,15,15,0.95)");
+      gradient.addColorStop(1, "rgba(25,10,10,0.95)");
+      ctx.fillStyle = gradient;
+      ctx.arc(centerX, centerY, containerRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle border ring
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255,60,60,0.3)";
+      ctx.lineWidth = 2;
+      ctx.arc(centerX, centerY, containerRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner highlight ring
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = 1;
+      ctx.arc(centerX, centerY, containerRadius - 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw the icon image if loaded, otherwise draw placeholder
+      const imgEl = imgRef.current;
+      if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+        const iconSize = containerRadius * 1.3;
+        ctx.drawImage(
+          imgEl,
+          centerX - iconSize / 2,
+          centerY - iconSize / 2,
+          iconSize,
+          iconSize
+        );
+      } else {
+        // Placeholder: draw a simple robot/scan icon
+        drawPlaceholderIcon(centerX, centerY, containerRadius * 0.6);
+      }
+
+      ctx.restore();
+    }
+
+    // Simple placeholder icon (can be replaced with actual image)
+    function drawPlaceholderIcon(x: number, y: number, size: number) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.7)";
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Draw a simple "scan" / "target" icon
+      const s = size;
+
+      // Outer brackets/corners
+      ctx.beginPath();
+      // Top-left corner
+      ctx.moveTo(x - s * 0.7, y - s * 0.4);
+      ctx.lineTo(x - s * 0.7, y - s * 0.7);
+      ctx.lineTo(x - s * 0.4, y - s * 0.7);
+      // Top-right corner
+      ctx.moveTo(x + s * 0.4, y - s * 0.7);
+      ctx.lineTo(x + s * 0.7, y - s * 0.7);
+      ctx.lineTo(x + s * 0.7, y - s * 0.4);
+      // Bottom-right corner
+      ctx.moveTo(x + s * 0.7, y + s * 0.4);
+      ctx.lineTo(x + s * 0.7, y + s * 0.7);
+      ctx.lineTo(x + s * 0.4, y + s * 0.7);
+      // Bottom-left corner
+      ctx.moveTo(x - s * 0.4, y + s * 0.7);
+      ctx.lineTo(x - s * 0.7, y + s * 0.7);
+      ctx.lineTo(x - s * 0.7, y + s * 0.4);
+      ctx.stroke();
+
+      // Center dot
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crosshair lines
+      ctx.beginPath();
+      ctx.moveTo(x, y - s * 0.35);
+      ctx.lineTo(x, y - s * 0.2);
+      ctx.moveTo(x, y + s * 0.2);
+      ctx.lineTo(x, y + s * 0.35);
+      ctx.moveTo(x - s * 0.35, y);
+      ctx.lineTo(x - s * 0.2, y);
+      ctx.moveTo(x + s * 0.2, y);
+      ctx.lineTo(x + s * 0.35, y);
+      ctx.stroke();
+
       ctx.restore();
     }
 
@@ -254,42 +364,8 @@ const Radar: React.FC = () => {
         ctx.restore();
       });
 
-      // finally draw logo (always on top)
-      ctx.save();
-      const centerX = cx;
-      const centerY = cy + 36;
-      // gentle glow behind icon
-      ctx.beginPath();
-      ctx.fillStyle = "rgba(255,40,40,0.08)";
-      ctx.shadowColor = "rgba(255,40,40,0.36)";
-      ctx.shadowBlur = 24;
-      ctx.arc(centerX, centerY, Math.max(30, (r / 420) * 40), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // icon background + image, crisp (no shadow)
-      ctx.save();
-      ctx.beginPath();
-      ctx.fillStyle = "rgba(18,18,18,0.95)";
-      const iconBgR = Math.max(14, (r / 420) * 18);
-      ctx.arc(centerX, centerY, iconBgR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.04)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      const imgEl = imgRef.current;
-      if (imgEl && imgEl.complete) {
-        const size = Math.max(18, (r / 420) * 24);
-        ctx.drawImage(
-          imgEl,
-          centerX - size / 2,
-          centerY - size / 2,
-          size,
-          size
-        );
-      }
-      ctx.restore();
+      // Draw center icon (always on top)
+      drawCenterIcon();
 
       rafRef.current = requestAnimationFrame(frame);
     }
@@ -313,6 +389,8 @@ const Radar: React.FC = () => {
         paddingTop: "10px",
       }}
     >
+      {/* Hidden image element for the center icon */}
+      <img ref={imgRef} src={icon} alt="" style={{ display: "none" }} />
       <canvas
         ref={canvasRef}
         style={{
