@@ -5,6 +5,7 @@ import {
   GET_PLATFORM_METRICS,
   GET_RECON_ANALYTICS,
 } from "../endpoints/commandcenter.endpoints";
+import EChart from "../components/EChart";
 
 interface PlatformMetrics {
   totalRepos: number;
@@ -13,10 +14,29 @@ interface PlatformMetrics {
   pendingVulnerabilities: number;
 }
 
+interface ReconAnalytics {
+  reposBySeverity: {
+    high: number;
+    medium: number;
+    low: number;
+  };
+  severityHeatmap: Array<{
+    dayOfWeek: number;
+    week: number;
+    intensity: number;
+  }>;
+  exploitsByType: Array<{
+    cwe: string;
+    count: number;
+  }>;
+  exploitsByOwasp: Record<string, number>;
+}
+
 function useGetPlatformMetrics() {
   const [platformMetricsData, setPlatformMetricsData] =
     useState<PlatformMetrics | null>(null);
-  const [platformMetricsLoading, setPlatformMetricsLoading] = useState(false);
+  const [platformMetricsLoading, setPlatformMetricsLoading] =
+    useState<boolean>(false);
   const hasFetched = useRef(false);
 
   const fetchPlatformMetrics = async () => {
@@ -51,44 +71,47 @@ function useGetPlatformMetrics() {
 }
 
 function useGetReconAnalytics() {
-  const [platformMetricsData, setPlatformMetricsData] = useState(null);
-  const [platformMetricsLoading, setPlatformMetricsLoading] = useState(false);
+  const [reconAnalyticsData, setReconAnalyticsData] =
+    useState<ReconAnalytics | null>(null);
+  const [reconAnalyticsLoading, setReconAnalyticsLoading] =
+    useState<boolean>(false);
   const hasFetched = useRef(false);
 
-  const fetchPlatformMetrics = async () => {
-    setPlatformMetricsLoading(true);
+  const fetchReconAnalytics = async () => {
+    setReconAnalyticsLoading(true);
     try {
       const response = await http.get(GET_RECON_ANALYTICS);
-
+      console.log(response);
       // Handle API response data structure
       const data = response?.data?.data || {};
 
       if (response.status === 200) {
-        toast.success("Metrics loaded successfully");
-        setPlatformMetricsData(data);
+        toast.success("Recon Analytics Data loaded successfully");
+        setReconAnalyticsData(data);
       }
     } catch (error) {
       toast.error("Error fetching metrics");
       console.error("Error fetching metrics:", error);
-      setPlatformMetricsData(null);
+      setReconAnalyticsData(null);
     } finally {
-      setPlatformMetricsLoading(false);
+      setReconAnalyticsLoading(false);
     }
   };
 
   useEffect(() => {
     if (!hasFetched.current) {
       hasFetched.current = true;
-      fetchPlatformMetrics();
+      fetchReconAnalytics();
     }
   }, []);
 
-  return { platformMetricsData, platformMetricsLoading, fetchPlatformMetrics };
+  return { reconAnalyticsData, reconAnalyticsLoading, fetchReconAnalytics };
 }
 
 const CommandCenter: React.FC = () => {
   const { platformMetricsData, platformMetricsLoading } =
     useGetPlatformMetrics();
+  const { reconAnalyticsData, reconAnalyticsLoading } = useGetReconAnalytics();
 
   // Map API data to metrics array
   const metrics = [
@@ -110,25 +133,113 @@ const CommandCenter: React.FC = () => {
     },
   ];
 
-  const severityData = [
-    { color: "bg-red-500", label: "HIGH SEVERITY", percentage: 40 },
-    { color: "bg-yellow-500", label: "MEDIUM SEVERITY", percentage: 35 },
-    { color: "bg-cyan-500", label: "LOW SEVERITY", percentage: 25 },
-  ];
+  // Transform API data for charts
+  const severityChartData =
+    reconAnalyticsData?.reposBySeverity &&
+    (reconAnalyticsData.reposBySeverity.high > 0 ||
+      reconAnalyticsData.reposBySeverity.medium > 0 ||
+      reconAnalyticsData.reposBySeverity.low > 0)
+      ? [
+          { name: "HIGH", value: reconAnalyticsData.reposBySeverity.high },
+          { name: "MEDIUM", value: reconAnalyticsData.reposBySeverity.medium },
+          { name: "LOW", value: reconAnalyticsData.reposBySeverity.low },
+        ]
+      : null;
 
-  const exploitTypes = [
-    { type: "CWE-9", value: 5 },
-    { type: "CWE-71", value: 35 },
-    { type: "CWE-54", value: 18 },
-    { type: "CWE-79", value: 8 },
-  ];
+  const exploitTypesData =
+    reconAnalyticsData?.exploitsByType &&
+    reconAnalyticsData.exploitsByType.length > 0
+      ? reconAnalyticsData.exploitsByType.map(
+          (item: { cwe: string; count: number }) => ({
+            name: item.cwe,
+            value: item.count,
+          })
+        )
+      : null;
 
-  const heatmapData = [
-    [0, 0, 0, 0, 0, 0, 0], // Week 1
-    [0, 0, 0, 0, 0, 2, 0], // Week 2
-    [0, 0, 0, 0, 0, 0, 3], // Week 3
-    [0, 2, 2, 3, 2, 0, 0], // Week 4
-  ];
+  // Generate colors for exploit types based on count
+  const exploitTypesColors =
+    exploitTypesData && exploitTypesData.length > 0
+      ? exploitTypesData.map((_, index) => {
+          const colors = [
+            "#ef4444",
+            "#f97316",
+            "#eab308",
+            "#84cc16",
+            "#06b6d4",
+            "#3b82f6",
+            "#8b5cf6",
+            "#ec4899",
+            "#f43f5e",
+            "#14b8a6",
+          ];
+          return colors[index % colors.length];
+        })
+      : [];
+
+  // Transform heatmap data
+  const heatmapChartData =
+    reconAnalyticsData?.severityHeatmap &&
+    reconAnalyticsData.severityHeatmap.length > 0
+      ? (() => {
+          const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+          const weeks = ["Week 1", "Week 2", "Week 3", "Week 4"];
+          const data: [number, number, number][] = [];
+
+          reconAnalyticsData.severityHeatmap.forEach(
+            (item: { dayOfWeek: number; week: number; intensity: number }) => {
+              // dayOfWeek: 1=Sunday, 2=Monday, etc. Convert to 0=Monday
+              const dayIndex = item.dayOfWeek === 1 ? 6 : item.dayOfWeek - 2;
+              const weekIndex = Math.min(item.week % 4, 3);
+              data.push([dayIndex, weekIndex, Math.round(item.intensity * 10)]);
+            }
+          );
+
+          return { xAxisData: days, yAxisData: weeks, data };
+        })()
+      : null;
+
+  // Transform OWASP radar data - always show 6 vertices
+  const owaspRadarData = (() => {
+    if (
+      !reconAnalyticsData?.exploitsByOwasp ||
+      Object.keys(reconAnalyticsData.exploitsByOwasp).length === 0
+    ) {
+      return null;
+    }
+
+    const owaspData = reconAnalyticsData.exploitsByOwasp;
+    const categories: string[] = [];
+    const values: number[] = [];
+
+    // Add actual categories from API
+    Object.entries(owaspData).forEach(([category, count]) => {
+      categories.push(category.replace("A0", "A").substring(0, 30));
+      values.push(count as number);
+    });
+
+    // Fill remaining slots up to 6 with N/A
+    const remainingSlots = 6 - categories.length;
+    for (let i = 0; i < remainingSlots; i++) {
+      categories.push("N/A");
+      values.push(0);
+    }
+
+    const maxValue = Math.max(...values.filter((v) => v > 0), 10);
+
+    return {
+      indicator: categories.map((cat) => ({
+        name: cat,
+        max: maxValue,
+      })),
+      data: [
+        {
+          value: values,
+          name: "Exploits",
+        },
+      ],
+    };
+  })();
 
   return (
     <div className="min-h-screen text-white px-8 py-8">
@@ -174,167 +285,98 @@ const CommandCenter: React.FC = () => {
               <h3 className="text-lg font-semibold mb-6">
                 Top Repos By Severity
               </h3>
-              <div className="flex items-center justify-center">
-                <div className="relative w-64 h-64">
-                  {/* Donut Chart */}
-                  <svg viewBox="0 0 200 200" className="transform -rotate-90">
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="80"
-                      fill="none"
-                      stroke="#1a1a1a"
-                      strokeWidth="30"
-                    />
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="80"
-                      fill="none"
-                      stroke="#ef4444"
-                      strokeWidth="30"
-                      strokeDasharray="201 502"
-                      strokeDashoffset="0"
-                    />
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="80"
-                      fill="none"
-                      stroke="#eab308"
-                      strokeWidth="30"
-                      strokeDasharray="176 502"
-                      strokeDashoffset="-201"
-                    />
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="80"
-                      fill="none"
-                      stroke="#06b6d4"
-                      strokeWidth="30"
-                      strokeDasharray="126 502"
-                      strokeDashoffset="-377"
-                    />
-                  </svg>
+              {reconAnalyticsLoading ? (
+                <div className="flex items-center justify-center h-[350px]">
+                  <div className="animate-pulse text-gray-400">
+                    Loading chart...
+                  </div>
                 </div>
-                <div className="ml-8 space-y-3">
-                  {severityData.map((item, index) => (
-                    <div key={index} className="flex items-center space-x-2">
-                      <div className={`w-3 h-3 rounded-full ${item.color}`} />
-                      <span className="text-sm text-gray-300">
-                        {item.label}
-                      </span>
-                    </div>
-                  ))}
+              ) : severityChartData ? (
+                <EChart
+                  type="pie"
+                  data={severityChartData}
+                  height="350px"
+                  loading={false}
+                  radius={["40%", "60%"]}
+                  colors={["#ef4444", "#eab308", "#06b6d4"]}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-[350px] text-gray-500">
+                  No data available
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Severity Heatmap */}
             <div className="glassmorphism-card rounded-lg p-6 border border-red-500/20">
               <h3 className="text-lg font-semibold mb-6">Severity Heatmap</h3>
-              <div className="space-y-1">
-                <div className="flex justify-end space-x-1 text-xs text-gray-500 mb-2">
-                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                    (day) => (
-                      <div key={day} className="w-10 text-center">
-                        {day}
-                      </div>
-                    )
-                  )}
-                </div>
-                {heatmapData.map((week, weekIndex) => (
-                  <div key={weekIndex} className="flex items-center space-x-1">
-                    <span className="text-xs text-gray-500 w-16">
-                      Week {weekIndex + 1}
-                    </span>
-                    {week.map((value, dayIndex) => (
-                      <div
-                        key={dayIndex}
-                        className={`w-10 h-10 rounded ${
-                          value === 0
-                            ? "bg-gray-800"
-                            : value === 1
-                            ? "bg-red-900/40"
-                            : value === 2
-                            ? "bg-red-700/60"
-                            : "bg-red-500"
-                        }`}
-                      />
-                    ))}
+              {reconAnalyticsLoading ? (
+                <div className="flex items-center justify-center h-[350px]">
+                  <div className="animate-pulse text-gray-400">
+                    Loading chart...
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : heatmapChartData ? (
+                <EChart
+                  type="heatmap"
+                  data={heatmapChartData}
+                  height="350px"
+                  loading={false}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-[350px] text-gray-500">
+                  No data available
+                </div>
+              )}
             </div>
 
             {/* Exploit By Type - Bar Chart */}
             <div className="glassmorphism-card rounded-lg p-6 border border-red-500/20">
               <h3 className="text-lg font-semibold mb-6">Exploit By Type</h3>
-              <div className="space-y-4">
-                {exploitTypes.map((item, index) => (
-                  <div key={index}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-400">{item.type}</span>
-                      <span className="text-gray-300">{item.value}</span>
-                    </div>
-                    <div className="w-full bg-gray-800 rounded-full h-8">
-                      <div
-                        className="bg-gradient-to-r from-red-900 to-red-600 h-8 rounded-full transition-all duration-500"
-                        style={{ width: `${(item.value / 40) * 100}%` }}
-                      />
-                    </div>
+              {reconAnalyticsLoading ? (
+                <div className="flex items-center justify-center h-[350px]">
+                  <div className="animate-pulse text-gray-400">
+                    Loading chart...
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : exploitTypesData ? (
+                <EChart
+                  type="bar"
+                  data={exploitTypesData}
+                  height="350px"
+                  loading={false}
+                  horizontal={false}
+                  colors={exploitTypesColors}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-[350px] text-gray-500">
+                  No data available
+                </div>
+              )}
             </div>
 
             {/* Exploit By OWASP - Radar Chart */}
             <div className="glassmorphism-card rounded-lg p-6 border border-red-500/20">
               <h3 className="text-lg font-semibold mb-6">Exploit By OWASP</h3>
-              <div className="flex items-center justify-center">
-                <div className="relative w-64 h-64">
-                  <svg viewBox="0 0 200 200">
-                    {/* Radar background */}
-                    <polygon
-                      points="100,20 173,60 173,140 100,180 27,140 27,60"
-                      fill="none"
-                      stroke="#333"
-                      strokeWidth="1"
-                    />
-                    <polygon
-                      points="100,50 145,75 145,125 100,150 55,125 55,75"
-                      fill="none"
-                      stroke="#333"
-                      strokeWidth="1"
-                    />
-                    {/* Data polygon */}
-                    <polygon
-                      points="100,30 165,65 160,130 105,165 40,135 45,70"
-                      fill="rgba(239, 68, 68, 0.3)"
-                      stroke="#ef4444"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                </div>
-                <div className="ml-4 space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500" />
-                    <span className="text-xs text-gray-300">Exploits</span>
+              {reconAnalyticsLoading ? (
+                <div className="flex items-center justify-center h-[350px]">
+                  <div className="animate-pulse text-gray-400">
+                    Loading chart...
                   </div>
                 </div>
-              </div>
-              <div className="mt-4 space-y-1">
-                {[
-                  "Memory Safety",
-                  "Broken Access Control",
-                  "Insecure Design",
-                ].map((item, index) => (
-                  <div key={index} className="text-xs text-gray-500">
-                    {item}
-                  </div>
-                ))}
-              </div>
+              ) : owaspRadarData ? (
+                <EChart
+                  type="radar"
+                  data={owaspRadarData}
+                  height="350px"
+                  loading={false}
+                  colors={["#ef4444"]}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-[350px] text-gray-500">
+                  No data available
+                </div>
+              )}
             </div>
           </div>
         </div>
