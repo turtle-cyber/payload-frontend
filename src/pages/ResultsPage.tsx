@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { http } from "../utils/http";
 import { GET_SCANS } from "../endpoints/resultspage.endpoints";
 import { toast } from "../utils/toast";
+import { useNavigate } from "react-router-dom";
 
 interface ApiScanData {
   id: string;
@@ -19,6 +20,7 @@ interface ScanFinding {
   name: string;
   size: string;
   fileLocation: string;
+  status: string;
   executionTime: string;
   date: string;
   runTime: string;
@@ -100,17 +102,24 @@ const formatFileSize = (bytes: number): string => {
 
 const ResultsPage: React.FC = () => {
   const { scanData, scanLoading, fetchScans } = useGetScans();
+  const navigate = useNavigate();
 
   // Map API response to table format
   const findings: ScanFinding[] = scanData.map((scan) => ({
     id: scan.id,
     name: scan.project_name || "Unknown",
     size: formatFileSize(scan.file_size),
+    status: scan.scan_status || "N/A",
     fileLocation: scan.root_path || "N/A",
     executionTime: scan.execution_time || "Pending",
     date: scan.date || "N/A",
     runTime: scan.execution_time || "Pending",
   }));
+
+  const handleRowClick = (id: string) => {
+    toast.info("row clicked");
+    navigate(`/results/${id}`);
+  };
 
   return (
     <div className="overflow-auto text-white">
@@ -121,7 +130,7 @@ const ResultsPage: React.FC = () => {
             <h2 className="text-xl font-semibold text-gray-400">
               Findings
               {!scanLoading && findings.length > 0 && (
-                <span className="text-sm text-gray-500 ml-2">
+                <span className="text-xl text-gray-500 ml-2">
                   ({findings.length})
                 </span>
               )}
@@ -189,7 +198,10 @@ const ResultsPage: React.FC = () => {
                   findings.map((finding) => (
                     <tr
                       key={finding.id}
-                      className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                      className="border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer"
+                      onClick={() => {
+                        handleRowClick(finding.id);
+                      }}
                     >
                       <td className="py-4 px-4 text-white">{finding.name}</td>
                       <td className="py-4 px-4 text-gray-400">
@@ -204,12 +216,12 @@ const ResultsPage: React.FC = () => {
                       <td className="py-4 px-4">
                         <span
                           className={`px-2 py-1 rounded text-xs ${
-                            finding.executionTime === "Pending"
+                            finding.status === "Pending"
                               ? "bg-yellow-500/20 text-yellow-400"
                               : "bg-green-500/20 text-green-400"
                           }`}
                         >
-                          {finding.executionTime === "Pending"
+                          {finding.status === "Pending"
                             ? "Processing"
                             : "Completed"}
                         </span>

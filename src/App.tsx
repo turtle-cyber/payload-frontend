@@ -13,6 +13,7 @@ import CommandCenter from "./pages/CommandCenter";
 import ResultsPage from "./pages/ResultsPage";
 import { homeBg, dashboardBg } from "./helpers/assetExport";
 import "./index.css";
+import FindingPage from "./pages/FindingPage";
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -73,6 +74,7 @@ const AppContent: React.FC = () => {
           <Route path="/scan" element={<ScanPage />} />
           <Route path="/command-center" element={<CommandCenter />} />
           <Route path="/results" element={<ResultsPage />} />
+          <Route path="/results/:id" element={<FindingPage />} />
         </Routes>
       </main>
 
