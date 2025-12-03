@@ -74,7 +74,7 @@ const AppContent: React.FC = () => {
           <Route path="/scan" element={<ScanPage />} />
           <Route path="/command-center" element={<CommandCenter />} />
           <Route path="/results" element={<ResultsPage />} />
-          <Route path="/results/:id" element={<FindingPage />} />
+          <Route path="/results/:scan_id" element={<FindingPage />} />
         </Routes>
       </main>
 

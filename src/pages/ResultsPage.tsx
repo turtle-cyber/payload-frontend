@@ -117,7 +117,6 @@ const ResultsPage: React.FC = () => {
   }));
 
   const handleRowClick = (id: string) => {
-    toast.info("row clicked");
     navigate(`/results/${id}`);
   };
 
