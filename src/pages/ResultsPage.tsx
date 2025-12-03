@@ -33,7 +33,6 @@ function useGetScans() {
     setScanLoading(true);
     try {
       const response = await http.get(GET_SCANS);
-      console.log("API Response:", response.data);
 
       // Handle API response structure
       const data = response?.data?.hits || [];
@@ -57,12 +56,10 @@ function useGetScans() {
   };
 
   useEffect(() => {
-    // Prevent double call on mount (React StrictMode runs effects twice in dev)
     if (!hasFetched.current) {
       hasFetched.current = true;
       fetchScans();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { scanData, scanLoading, fetchScans };
@@ -117,7 +114,7 @@ const ResultsPage: React.FC = () => {
 
   return (
     <div className="overflow-auto text-white">
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-6xl mx-auto px-6">
         {/* Findings Section */}
         <div className="glassmorphism-card p-8 rounded-lg border border-red-500/20">
           <div className="flex justify-between items-center mb-6">
@@ -198,19 +195,28 @@ const ResultsPage: React.FC = () => {
                       <td className="py-4 px-4 text-gray-400">
                         {finding.size}
                       </td>
-                      <td className="py-4 px-4 text-gray-400 max-w-xs truncate" title={finding.fileLocation}>
+                      <td
+                        className="py-4 px-4 text-gray-400 max-w-xs truncate"
+                        title={finding.fileLocation}
+                      >
                         {finding.fileLocation}
                       </td>
                       <td className="py-4 px-4">
-                        <span className={`px-2 py-1 rounded text-xs ${
-                          finding.executionTime === "Pending"
-                            ? "bg-yellow-500/20 text-yellow-400"
-                            : "bg-green-500/20 text-green-400"
-                        }`}>
-                          {finding.executionTime === "Pending" ? "Processing" : "Completed"}
+                        <span
+                          className={`px-2 py-1 rounded text-xs ${
+                            finding.executionTime === "Pending"
+                              ? "bg-yellow-500/20 text-yellow-400"
+                              : "bg-green-500/20 text-green-400"
+                          }`}
+                        >
+                          {finding.executionTime === "Pending"
+                            ? "Processing"
+                            : "Completed"}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-gray-400">{finding.date}</td>
+                      <td className="py-4 px-4 text-gray-400">
+                        {finding.date}
+                      </td>
                       <td className="py-4 px-4 text-gray-400">
                         {finding.runTime}
                       </td>
