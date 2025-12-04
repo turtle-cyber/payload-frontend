@@ -128,6 +128,37 @@ const FindingPage = () => {
     );
   }
 
+  const handleDownload = async (path: string) => {
+    try {
+      // Extract filename from the path
+      const filename = path.split('\\').pop() || path.split('/').pop() || 'exploit.py';
+
+      // Make request to download the file from the server
+      const response = await http.get(`/download`, {
+        params: { file_path: path },
+        responseType: 'blob', // Important for file downloads
+      });
+
+      // Create a blob URL and trigger download
+      const blob = new Blob([response.data]);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+
+      // Cleanup
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success(`Downloaded ${filename} successfully`);
+    } catch (error) {
+      toast.error('Error downloading exploit file');
+      console.error('Download error:', error);
+    }
+  };
+
   return (
     <div className="">
       <div className="max-w-6xl mx-auto flex gap-6">
@@ -255,7 +286,9 @@ const FindingPage = () => {
             ) : filteredFindings.length === 0 ? (
               <div className="flex items-center justify-center py-20">
                 <div className="text-center">
-                  <p className="text-gray-400 text-lg mb-2">No findings available</p>
+                  <p className="text-gray-400 text-lg mb-2">
+                    No findings available
+                  </p>
                   <p className="text-gray-500 text-sm">
                     {selectedSeverity !== "All"
                       ? `No ${selectedSeverity.toLowerCase()} severity findings found`
@@ -317,8 +350,14 @@ const FindingPage = () => {
                         </td>
                         <td className="p-4">
                           {finding.exploit_path ? (
-                            <button className="bg-gray-800 hover:bg-gray-700 rounded-full p-2 transition-colors">
-                              <Download size={16} className="text-gray-400" />
+                            <button
+                              onClick={() => handleDownload(finding.exploit_path!)}
+                              className="bg-gray-800 hover:bg-gray-700 rounded-full p-2 transition-colors"
+                            >
+                              <Download
+                                size={16}
+                                className="text-gray-400"
+                              />
                             </button>
                           ) : (
                             <span className="text-gray-600 text-xs">N/A</span>
